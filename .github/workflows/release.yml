@@ -28,6 +28,8 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
         run: |
+          # checkout turns the annotated tag into a lightweight one; refetch it to read the tag message
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
           zip=$(ls .release/MageLink-*.zip)
           type=release; case "$TAG" in *alpha*) type=alpha ;; *beta*) type=beta ;; esac
           jq -n --arg name "MageLink $TAG" --arg type "$type" \
