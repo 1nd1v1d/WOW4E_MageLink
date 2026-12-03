@@ -50,6 +50,12 @@ MageLink findet Magier, die gerade in einem Gasthaus oder einer Stadt erholt sin
 - **Fragen ohne Addon:** Magier ohne Addon bekommen eine freundliche Flüsternachricht in deiner Client-Sprache.
 - **Aufruf:** `/ml` oder über den Minimap-Button.
 
+## AI-generated
+
+Everything in this project was generated with AI: the code, the translations, the documentation and the logo (Claude and an image generator). The author came up with the idea, steered the AI and tested the addon in game.
+
+*Alles in diesem Projekt ist KI-generiert: Code, Übersetzungen, Dokumentation und Logo.*
+
 ## License
 
 [MIT](LICENSE)
