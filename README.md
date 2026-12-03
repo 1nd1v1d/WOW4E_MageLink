@@ -1,0 +1,55 @@
+<p align="center"><img src="logo.png" alt="MageLink logo" width="256"></p>
+
+# MageLink
+
+**WoW Forever addon: find mages who are resting in an inn and port to them with the _Scroll of Liminal Passage_.**
+
+The scroll teleports a mage to a party member, but only if **both** are resting in an inn or a city. MageLink finds those mages, asks them for you and handles the group: **the mage you ask sends the invite**, you port, and you leave the group again on your own.
+
+🇩🇪 [Deutsche Beschreibung weiter unten](#deutsch)
+
+## Features
+
+- **Pick a town from a dropdown:** Every zone with an inn, the towns of that zone, and the capitals. It only lists places your faction can use, sorted alphabetically, with a search field for zone or town.
+- **Search by town:** Runs a `/who` for mages in exactly that town (e.g. Kharanos), not the whole zone.
+- **See who has MageLink:** Mages running MageLink answer automatically with their status: resting in that town or not, auto-invite on or off.
+- **Ask with one click:**
+  - Mages with the addon get a silent request. They invite you automatically if auto-invite is on, otherwise they get a Yes/No popup.
+  - Mages without the addon get a friendly whisper in your client's language.
+- **Auto-invite:** Optional and off by default. It only invites while you are resting in the requested town and are able to invite.
+- **Port and leave:** MageLink accepts the invite, gives you a button to use the scroll, and leaves the group after the port.
+- **Minimap button:** Left-click opens the window, right-click opens a menu, drag it to move it.
+- **Languages:** English, German, French, Spanish, Italian, Portuguese (BR) and Russian, chosen by your client language.
+
+## Installation
+
+Copy the `MageLink` folder into `World of Warcraft\_forever_\Interface\AddOns\`, then `/reload`.
+
+## Usage
+
+`/magelink` or `/ml`, or click the minimap button.
+
+1. Stand in an inn or city yourself. The Zzz rest icon must show.
+2. Choose a town and click **Search mages**.
+3. Select a mage and click **Ask to port**.
+4. Once invited, click **Use scroll**.
+
+## Known limits
+
+- **Scroll item ID:** The addon uses ID `213548`, taken from Season of Discovery. If `/dump C_Item.GetItemInfo(213548)` returns `nil` on Forever, please open an issue.
+- **`/who` results:** `/who` returns at most 50 results, and a plain search term also matches guild names.
+- **Same faction only:** Addon messages only reach players of your own faction.
+
+## Deutsch
+
+MageLink findet Magier, die gerade in einem Gasthaus oder einer Stadt erholt sind (Zzz-Symbol). Du kannst sie mit einem Klick fragen, ob du dich mit der **Schriftrolle des Schwellenübergangs** zu ihnen porten darfst. Der Angefragte lädt dich ein. Hat er Auto-Invite eingeschaltet, passiert das automatisch. Nach dem Port verlässt du die Gruppe von selbst.
+
+- **Ort wählen:** Dropdown mit allen Gasthaus-Orten deiner Fraktion, alphabetisch sortiert, mit Suchfeld.
+- **Suche nach Ort:** Gesucht wird genau im Ort, nicht im ganzen Gebiet.
+- **Andere Addon-Nutzer:** Wer MageLink auch hat, meldet automatisch, ob er gerade im Gasthaus steht.
+- **Fragen ohne Addon:** Magier ohne Addon bekommen eine freundliche Flüsternachricht in deiner Client-Sprache.
+- **Aufruf:** `/ml` oder über den Minimap-Button.
+
+## License
+
+[MIT](LICENSE)
