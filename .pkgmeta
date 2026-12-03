@@ -1,0 +1,6 @@
+package-as: MageLink
+
+ignore:
+  - README.md
+  - logo.png
+  - promo

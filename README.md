@@ -23,7 +23,7 @@ The scroll teleports a mage to a party member, but only if **both** are resting 
 
 ## Installation
 
-Copy the `MageLink` folder into `World of Warcraft\_forever_\Interface\AddOns\`, then `/reload`.
+Download `MageLink-vX.Y.Z.zip` from [Releases](https://github.com/1nd1v1d/WOW4E_MageLink/releases) (or from CurseForge) and extract it into `World of Warcraft\_forever_\Interface\AddOns\`, so you get `AddOns\MageLink\MageLink.toc`. Then `/reload`.
 
 ## Usage
 

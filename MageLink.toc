@@ -2,7 +2,7 @@
 ## Title: MageLink
 ## Notes: Find mages resting in an inn or city and port to them with the Scroll of Liminal Passage.
 ## Notes-deDE: Finde Magier im Gasthaus oder in einer Stadt und porte dich mit der Schriftrolle des Schwellenübergangs zu ihnen.
-## Version: 1.0.0
+## Version: @project-version@
 ## SavedVariables: MageLinkDB
 
 Locales.lua
