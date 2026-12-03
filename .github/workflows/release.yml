@@ -1,7 +1,8 @@
 name: Package and release
 
-# Pushing a tag like v1.0.1 builds MageLink-v1.0.1.zip and publishes it as a GitHub release.
-# CurseForge packages the same tag itself via its webhook (repo settings -> Webhooks), so no CF upload here.
+# Pushing a tag like v1.0.1 builds MageLink-v1.0.1-forever.zip, publishes it as a GitHub release
+# and uploads the same zip to CurseForge (same API call as Forever_Frost_Alert).
+# Needs: secret CF_API_TOKEN and variable CF_PROJECT_ID; without them the CurseForge step is skipped.
 on:
   push:
     tags: ["v*"]
@@ -14,8 +15,29 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - uses: BigWigsMods/packager@v2
+
+      - name: Upload to CurseForge
+        if: env.CF_API_TOKEN != '' && env.CF_PROJECT_ID != ''
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          zip=$(ls .release/MageLink-*.zip)
+          type=release; case "$TAG" in *alpha*) type=alpha ;; *beta*) type=beta ;; esac
+          jq -n --arg name "MageLink $TAG" --arg type "$type" \
+                --arg log "$(git tag -l --format='%(contents)' "$TAG")" \
+            '{displayName: $name, changelog: $log, changelogType: "markdown",
+              gameVersionNames: ["1.60.1"], releaseType: $type}' > cf-metadata.json
+          cat cf-metadata.json
+          # One POST only: a timed-out upload may already have reached CurseForge.
+          curl --fail-with-body -sS --max-time 120 -X POST \
+            -H "X-Api-Token: $CF_API_TOKEN" \
+            -F "metadata=<cf-metadata.json;type=application/json" \
+            -F "file=@$zip;type=application/zip" \
+            "https://wow.curseforge.com/api/projects/$CF_PROJECT_ID/upload-file"
