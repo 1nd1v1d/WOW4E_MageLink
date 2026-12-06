@@ -16,8 +16,10 @@ The scroll teleports a mage to a party member, but only if **both** are resting 
 - **Ask with one click:**
   - Mages with the addon get a silent request. They invite you automatically if auto-invite is on, otherwise they get a Yes/No popup.
   - Mages without the addon get a friendly whisper in your client's language.
+  - Ask several mages at once: the list marks everyone you asked, and who said no.
 - **Auto-invite:** Optional and off by default. It only invites while you are resting in the requested town and are able to invite.
-- **Port and leave:** MageLink accepts the invite, gives you a button to use the scroll, and leaves the group after the port.
+- **Port and leave:** MageLink accepts the invite, gives you a button to use the scroll, says a short thank-you in party chat and leaves the group after the port.
+- **Your own texts:** Change the request whisper and the thank-you message with the "Texts..." button in the window or via the minimap right-click menu. "Default" goes back to the built-in text.
 - **Minimap button:** Left-click opens the window, right-click opens a menu, drag it to move it.
 - **Languages:** English, German, French, Spanish, Italian, Portuguese (BR) and Russian, chosen by your client language.
 
@@ -47,7 +49,10 @@ MageLink findet Magier, die gerade in einem Gasthaus oder einer Stadt erholt sin
 - **Ort wählen:** Dropdown mit allen Gasthaus-Orten deiner Fraktion, alphabetisch sortiert, mit Suchfeld.
 - **Suche nach Ort:** Gesucht wird genau im Ort, nicht im ganzen Gebiet.
 - **Andere Addon-Nutzer:** Wer MageLink auch hat, meldet automatisch, ob er gerade im Gasthaus steht.
+- **Nett verabschieden:** Nach dem Port bedankst du dich kurz im Gruppenchat und verlässt dann die Gruppe.
 - **Fragen ohne Addon:** Magier ohne Addon bekommen eine freundliche Flüsternachricht in deiner Client-Sprache.
+- **Überblick:** Fragst du mehrere Magier, zeigt die Liste, wen du angeschrieben hast und wer abgelehnt hat.
+- **Eigene Texte:** Anfrage-Flüstern und Dankesnachricht lassen sich über den Knopf „Texte...“ im Fenster oder das Rechtsklick-Menü am Minimap-Button anpassen. „Standard“ stellt den mitgelieferten Text wieder her.
 - **Aufruf:** `/ml` oder über den Minimap-Button.
 
 ## AI-generated

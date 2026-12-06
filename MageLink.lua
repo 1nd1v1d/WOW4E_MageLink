@@ -42,6 +42,7 @@ local PLACES = {
     {493, 2361},     -- Moonglade: Nighthaven
     {1377, 3425},    -- Silithus: Cenarion Hold
     {618, 2255},     -- Winterspring: Everlook
+    {139, 2268},     -- Eastern Plaguelands: Light's Hope Chapel
 }
 local CAPITAL = {}
 for _, p in ipairs(PLACES) do if p[1] == p[2] then CAPITAL[p[2]] = true end end
@@ -66,12 +67,16 @@ local ItemSpell = (C_Item and C_Item.GetItemSpell) or GetItemSpell
 
 local db
 local mages, byName = {}, {}
-local selected, pendingTarget, scanning
+local selected, scanning
+-- short name -> true (asked, waiting) or false (said no); kept across searches until the port
+local asked = {}
 local place -- selected entry of PLACES
 
 local function Print(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff69ccf0MageLink:|r " .. msg) end
 local function Short(name) return Ambiguate(name, "none") end
 local function Send(msg, target) C_ChatInfo.SendAddonMessage(PREFIX, msg, "WHISPER", target) end
+
+local function Waiting() for _, v in pairs(asked) do if v then return true end end return false end
 
 local function CanInvite()
     if not IsInGroup() then return true end
@@ -210,6 +215,8 @@ scroll:SetScrollChild(content)
 
 local rows = {}
 local function StatusText(m)
+    local a = asked[Short(m.name)]
+    if a ~= nil then return a and ("|cffffd100" .. L.ASKED .. "|r") or ("|cffff5555" .. L.REFUSED .. "|r") end
     if not m.addon then return "|cff999999" .. L.NO_ADDON .. "|r" end
     if not m.resting then return "|cffff5555" .. L.NOT_IN_INN .. "|r" end
     return "|cff55ff55" .. L.IN_INN .. (m.auto and (", " .. L.AUTO) or "") .. "|r"
@@ -308,13 +315,15 @@ request:SetScript("OnClick", function()
     if not IsResting() then return Print(L.NOT_RESTING_SELF) end
     if IsInGroup() then return Print(L.LEAVE_GROUP_FIRST) end
     if ItemCount(SCROLL_ID) == 0 then Print(L.NO_SCROLL) end
-    pendingTarget = Short(selected.name)
+    local target = Short(selected.name)
+    asked[target] = true
     if selected.addon then
         Send("R:" .. place[2], selected.name)
     else
-        SendChat(L.WHISPER, "WHISPER", nil, selected.name)
+        SendChat(db.whisper or L.WHISPER, "WHISPER", nil, selected.name)
     end
-    Print(L.REQUESTED:format(pendingTarget))
+    Print(L.REQUESTED:format(target))
+    Refresh()
 end)
 
 StaticPopupDialogs.MAGELINK_REQUEST = {
@@ -329,6 +338,43 @@ StaticPopupDialogs.MAGELINK_REQUEST = {
 }
 
 -- The asked mage decides: only invites while resting (Zzz icon) in the requested town and able to invite.
+-- Custom texts: db.whisper / db.goodbye; nil means the localized default (L.WHISPER / L.GOODBYE).
+local DEFAULTS = { whisper = "WHISPER", goodbye = "GOODBYE" }
+local function SetText(key, text)
+    text = strtrim(text or "")
+    db[key] = (text ~= "" and text ~= L[DEFAULTS[key]]) and text or nil
+end
+StaticPopupDialogs.MAGELINK_EDIT_TEXT = {
+    text = "%s",
+    button1 = ACCEPT,
+    button2 = CANCEL,
+    button3 = DEFAULT,
+    hasEditBox = true,
+    maxLetters = 255, -- chat message limit
+    editBoxWidth = 350,
+    OnShow = function(self, key)
+        local eb = self.editBox or self:GetEditBox()
+        eb:SetText(db[key] or L[DEFAULTS[key]])
+        eb:HighlightText()
+    end,
+    OnAccept = function(self, key) SetText(key, (self.editBox or self:GetEditBox()):GetText()) end,
+    OnAlt = function(_, key) db[key] = nil end,
+    EditBoxOnEnterPressed = function(eb, key) SetText(key, eb:GetText()); eb:GetParent():Hide() end,
+    EditBoxOnEscapePressed = function(eb) eb:GetParent():Hide() end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+}
+local function EditText(key, label) StaticPopup_Show("MAGELINK_EDIT_TEXT", label, nil, key) end
+
+local function TextsMenu(_, root)
+    root:CreateButton(L.EDIT_WHISPER, function() EditText("whisper", L.EDIT_WHISPER) end)
+    root:CreateButton(L.EDIT_GOODBYE, function() EditText("goodbye", L.EDIT_GOODBYE) end)
+end
+local texts = Button(L.TEXTS, 90)
+texts:SetPoint("BOTTOMRIGHT", -14, 24)
+texts:SetScript("OnClick", function(self) MenuUtil.CreateContextMenu(self, TextsMenu) end)
+
 local function OnRequest(sender, town)
     if not IsResting() or not InTown(town) or not CanInvite() then return Send("N", sender) end
     if db.autoInvite then
@@ -357,9 +403,10 @@ local function OnAddonMessage(prefix, msg, _, sender)
         Refresh()
     elseif cmd == "R" then
         OnRequest(sender, tonumber(a) or 0)
-    elseif cmd == "N" and pendingTarget == who then
-        pendingTarget = nil
+    elseif cmd == "N" and asked[who] then
+        asked[who] = false
         Print(L.DECLINED:format(who))
+        Refresh()
     end
 end
 
@@ -387,18 +434,19 @@ f:SetScript("OnEvent", function(_, event, ...)
         UpdateMyStatus()
     elseif event == "PARTY_INVITE_REQUEST" then
         local inviter = ...
-        if pendingTarget and Short(inviter) == pendingTarget then
+        if asked[Short(inviter)] then
             AcceptGroup()
             StaticPopup_Hide("PARTY_INVITE")
-            Print(L.INVITED:format(pendingTarget))
+            Print(L.INVITED:format(Short(inviter)))
         end
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
         local _, _, spellID = ...
         local _, scrollSpell = ItemSpell(SCROLL_ID)
-        if pendingTarget and scrollSpell and spellID == scrollSpell then
-            pendingTarget = nil
+        if Waiting() and scrollSpell and spellID == scrollSpell then
+            wipe(asked)
+            Refresh()
             C_Timer.After(3, function()
-                if IsInGroup() then Leave(); Print(L.LEFT_GROUP) end
+                if IsInGroup() then SendChat(db.goodbye or L.GOODBYE, "PARTY"); Leave(); Print(L.LEFT_GROUP) end
             end)
         end
     end
@@ -448,6 +496,7 @@ mb:SetScript("OnClick", function(self, button)
     MenuUtil.CreateContextMenu(self, function(_, root)
         root:CreateTitle(L.TITLE)
         root:CreateButton(L.MENU_TOGGLE, Toggle)
+        TextsMenu(nil, root)
         root:CreateCheckbox(L.AUTOINVITE, function() return db.autoInvite end, function()
             db.autoInvite = not db.autoInvite
             auto:SetChecked(db.autoInvite)
