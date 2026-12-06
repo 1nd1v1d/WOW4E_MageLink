@@ -237,7 +237,10 @@ function Refresh()
             rows[i] = row
         end
         row.index = i
-        row.text:SetText(("%s (%d) - %s"):format(Short(m.name), m.level or 0, StatusText(m)))
+        -- green check (with count from the 2nd port) for mages that already ported us
+        local n = db.ported[Ambiguate(m.name, "short")]
+        local mark = n and (" |TInterface\\RaidFrame\\ReadyCheck-Ready:12|t" .. (n > 1 and ("x" .. n) or "")) or ""
+        row.text:SetText(("%s%s (%d) - %s"):format(Short(m.name), mark, m.level or 0, StatusText(m)))
         if m == selected then row:LockHighlight() else row:UnlockHighlight() end
         row:Show()
     end
@@ -417,12 +420,40 @@ f:RegisterEvent("WHO_LIST_UPDATE")
 f:RegisterEvent("PLAYER_UPDATE_RESTING")
 f:RegisterEvent("PARTY_INVITE_REQUEST")
 f:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+f:RegisterEvent("PLAYER_ENTERING_WORLD")
+
+-- After the port's loading screen: thank after 1s, leave after 3s, but only if we really
+-- arrived next to the host (a failed port, e.g. host not in an inn, shows no loading screen).
+local ported, host -- host: short name of the mage whose invite we accepted
+
+-- Party unit of the host; targeting is protected, but an emote can name its unit directly.
+local function HostUnit()
+    for i = 1, GetNumSubgroupMembers() do
+        local u = "party" .. i
+        if host and UnitName(u) == host then return u end
+    end
+end
+
+local function AfterPort()
+    ported = false
+    C_Timer.After(1, function()
+        local u = HostUnit()
+        if not (IsInGroup() and u and UnitIsVisible(u)) then return end -- loading screen was something else
+        wipe(asked)
+        db.ported[host] = (db.ported[host] or 0) + 1
+        Refresh()
+        SendChat(db.goodbye or L.GOODBYE, "PARTY")
+        DoEmote("THANK", u)
+        C_Timer.After(2, function() if IsInGroup() then Leave(); Print(L.LEFT_GROUP) end end)
+    end)
+end
 
 f:SetScript("OnEvent", function(_, event, ...)
     if event == "ADDON_LOADED" then
         if ... ~= addonName then return end
         MageLinkDB = MageLinkDB or { autoInvite = false }
         db = MageLinkDB
+        db.ported = db.ported or {} -- short name -> number of ports with this mage
         auto:SetChecked(db.autoInvite)
         PlaceMinimapButton()
         C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
@@ -435,6 +466,7 @@ f:SetScript("OnEvent", function(_, event, ...)
     elseif event == "PARTY_INVITE_REQUEST" then
         local inviter = ...
         if asked[Short(inviter)] then
+            host = Ambiguate(inviter, "short")
             AcceptGroup()
             StaticPopup_Hide("PARTY_INVITE")
             Print(L.INVITED:format(Short(inviter)))
@@ -442,13 +474,9 @@ f:SetScript("OnEvent", function(_, event, ...)
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
         local _, _, spellID = ...
         local _, scrollSpell = ItemSpell(SCROLL_ID)
-        if Waiting() and scrollSpell and spellID == scrollSpell then
-            wipe(asked)
-            Refresh()
-            C_Timer.After(3, function()
-                if IsInGroup() then SendChat(db.goodbye or L.GOODBYE, "PARTY"); Leave(); Print(L.LEFT_GROUP) end
-            end)
-        end
+        if Waiting() and scrollSpell and spellID == scrollSpell then ported = true end
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        if ported then AfterPort() end
     end
 end)
 
