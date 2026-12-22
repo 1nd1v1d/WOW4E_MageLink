@@ -42,6 +42,7 @@ local PLACES = {
     {493, 2361},     -- Moonglade: Nighthaven
     {1377, 3425},    -- Silithus: Cenarion Hold
     {618, 2255},     -- Winterspring: Everlook
+    {616, 16849},    -- Mount Hyjal: Summit of Eternity
     {139, 2268},     -- Eastern Plaguelands: Light's Hope Chapel
 }
 local CAPITAL = {}
